@@ -19,3 +19,14 @@ yarn-error.log
 /.idea
 /.vscode
 /.zed
+
+# Monorepo structure
+apps/*/node_modules
+apps/*/.next
+apps/*/public/storage
+apps/*/vendor
+packages/*/node_modules
+.cache/
+.config/
+.local/
+

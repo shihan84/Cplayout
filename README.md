@@ -1,13 +1,43 @@
-# TV Playout Backend
+# TV Playout System
 
-A comprehensive TV broadcast playout automation system built with Laravel, Filament, and Livewire. This system provides channel management, content scheduling, live streaming, distribution management, and automated playout capabilities for television broadcasting operations.
+A modern TV broadcast playout automation system built with a monorepo architecture. This system provides channel management, content scheduling, live streaming, distribution management, and automated playout capabilities for television broadcasting operations.
+
+## Architecture
+
+This project uses a monorepo structure with the following components:
+
+- **apps/backend**: Laravel 11 API backend with Filament admin panel
+- **apps/web**: Next.js 14 frontend dashboard with real-time capabilities
+- **packages/shared**: Shared TypeScript types and interfaces
+- **packages/config**: Shared configuration utilities
+
+## Technology Stack
+
+### Backend
+- **Framework**: Laravel 11
+- **Admin Panel**: Filament 3
+- **Database**: PostgreSQL 15
+- **Cache/Queue**: Redis
+- **Real-time**: Laravel Broadcasting + Laravel Echo Server
+- **Streaming**: MediaMTX (RTMP/RTSP/HLS/WebRTC)
+
+### Frontend
+- **Framework**: Next.js 14 with App Router
+- **UI**: React 18 + Tailwind CSS
+- **Real-time**: Laravel Echo + Pusher.js
+- **TypeScript**: Shared types package
+
+### Infrastructure
+- **Containerization**: Docker + Docker Compose
+- **Web Server**: Nginx
+- **Process Manager**: PHP-FPM
 
 ## Features
 
 ### Channel Management
 - Create and manage multiple TV channels
 - Configure channel settings and branding
-- Role-based access control for channels
+- Role-based access control (owner, admin, operator, moderator, viewer)
 - Channel metadata and analytics integration
 
 ### Content Management System
@@ -16,41 +46,36 @@ A comprehensive TV broadcast playout automation system built with Laravel, Filam
 - Content tagging and metadata management
 - Version control for media assets
 - Content preview and analytics
-- Permission management for content access
 
 ### Scheduling & Automation
 - Visual schedule editor with drag-and-drop
+- Pool-based scheduling with minute accuracy
 - Recurring schedule templates
 - Automated playout engine
-- Ad insertion and scheduling
 - Conflict detection and alerts
-- Content assignment to channels
+- Queue-aware schedule preview
 
 ### Live Streaming
 - Live stream management and monitoring
-- Multiple encoding profiles (ABR - Adaptive Bitrate)
-- Stream recording and archiving
+- Multi-output RTMP delivery with backup destinations
+- HLS/RTSP/WebRTC streaming support
 - Real-time monitoring dashboard
-- Scheduled live broadcasts
+- Live bridge takeover from external inputs
 
-### Distribution Management
-- Multi-platform content distribution
-- CDN configuration and management
-- Platform connectors (YouTube, Facebook, etc.)
-- Distribution monitoring and analytics
-- API integrations for third-party services
-- Alerting system for distribution issues
-
-## Technology Stack
-
-- **Framework**: Laravel 11
-- **Admin Panel**: Filament 3
-- **Frontend**: Livewire 3, Alpine.js, Tailwind CSS
-- **Authentication**: Laravel Jetstream with Sanctum
-- **Database**: MySQL/PostgreSQL
-- **File Storage**: Local/S3 compatible storage
+### Real-time Dashboard
+- Real-time playout events via WebSocket
+- Stream status monitoring
+- Schedule updates in real-time
+- Channel analytics and viewer metrics
 
 ## Installation
+
+### Prerequisites
+- Docker Desktop
+- Node.js 18+ (for local development)
+- PHP 8.2+ (for local development)
+
+### Quick Start with Docker
 
 1. Clone the repository
 ```bash
@@ -58,75 +83,134 @@ git clone https://github.com/stukenov/tv-playout-backend.git
 cd tv-playout-backend
 ```
 
-2. Install dependencies
+2. Configure environment
 ```bash
-composer install
-npm install
+cp apps/backend/.env.example apps/backend/.env
+cp apps/web/.env.example apps/web/.env.local
 ```
 
-3. Configure environment
+3. Build and start all services
 ```bash
+docker-compose up -d --build
+```
+
+4. Install backend dependencies
+```bash
+docker-compose exec backend-app composer install
+docker-compose exec backend-app php artisan key:generate
+docker-compose exec backend-app php artisan migrate
+docker-compose exec backend-app php artisan storage:link
+```
+
+5. Build shared types package
+```bash
+docker run --rm -v "$(pwd)/packages/shared:/app" -w /app node:20-alpine sh -c "npm install && npm run build"
+```
+
+6. Access the applications
+- **Backend API**: http://localhost:8000
+- **Admin Panel**: http://localhost:8000/admin
+- **Frontend Dashboard**: http://localhost:3000/dashboard
+- **MediaMTX**: http://localhost:8888
+
+### Local Development
+
+#### Backend (Laravel)
+```bash
+cd apps/backend
+composer install
 cp .env.example .env
 php artisan key:generate
-```
-
-4. Configure database in `.env` file
-```
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=your_database
-DB_USERNAME=your_username
-DB_PASSWORD=your_password
-```
-
-5. Run migrations
-```bash
 php artisan migrate
-```
-
-6. Build assets
-```bash
-npm run build
-```
-
-7. Start the server
-```bash
 php artisan serve
 ```
 
-## Usage
+#### Frontend (Next.js)
+```bash
+cd apps/web
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-1. Register an account at `/register`
-2. Access the admin panel at `/admin`
-3. Create your first channel
-4. Upload media content to the library
-5. Create schedules and assign content
-6. Configure live streams and distribution platforms
-7. Monitor operations through the dashboard
+#### Shared Types
+```bash
+cd packages/shared
+npm install
+npm run build
+```
 
-## Key Models
+## Project Structure
 
-- **Channel**: TV channels with settings and branding
-- **Content**: Media content items
-- **Schedule**: Playout schedules with timing
-- **LiveStream**: Live broadcast configurations
-- **Media**: File storage and metadata
-- **Distribution**: Multi-platform distribution configs
-- **Platform**: External distribution platforms
-- **CDN**: Content delivery network settings
+```
+tv-playout-backend/
+├── apps/
+│   ├── backend/          # Laravel API + Filament Admin
+│   │   ├── app/
+│   │   ├── config/
+│   │   ├── database/
+│   │   ├── routes/
+│   │   └── docker/
+│   └── web/              # Next.js Frontend
+│       ├── src/
+│       │   ├── app/
+│       │   ├── components/
+│       │   └── lib/
+│       └── public/
+├── packages/
+│   ├── shared/           # Shared TypeScript types
+│   │   ├── src/
+│   │   └── dist/
+│   └── config/           # Shared configuration
+├── docker-compose.yml    # Root compose file
+└── README.md
+```
 
-## API Integration
+## API Endpoints
 
-The system provides API endpoints for external integrations. Use Laravel Sanctum tokens for authentication.
+### Public API
+- `GET /api/public/channels` - List all active channels
+- `GET /api/public/channels/{id}/schedule` - Get channel schedule
 
-## Requirements
+### Authenticated API
+- `GET /api/channels` - List user's channels
+- `POST /api/channels` - Create new channel
+- `PUT /api/channels/{id}` - Update channel
+- `DELETE /api/channels/{id}` - Delete channel
+- `GET /api/channels/{id}/schedule` - Get channel schedule
+- `POST /api/channels/{id}/schedule` - Create schedule
+- `POST /api/channels/{id}/stream/start` - Start stream
+- `POST /api/channels/{id}/stream/stop` - Stop stream
+- `GET /api/channels/{id}/stream/status` - Get stream status
 
-- PHP 8.2+
-- Composer
-- Node.js 18+
-- MySQL 8.0+ or PostgreSQL 13+
-- FFmpeg (for media processing)
+## Real-time Events
+
+The system broadcasts real-time events via Laravel Echo:
+
+- `playout.event` - Playout events (play, pause, stop, next, error)
+- `schedule_created` - New schedule created
+- `schedule_updated` - Schedule updated
+- `schedule_deleted` - Schedule deleted
+- `stream_started` - Stream started
+- `stream_stopped` - Stream stopped
+
+## Docker Services
+
+- **backend-app**: Laravel PHP application
+- **backend-nginx**: Nginx web server for backend
+- **backend-db**: PostgreSQL database
+- **frontend**: Next.js application
+- **redis**: Redis for caching and queues
+- **mediamtx**: MediaMTX for streaming (RTMP/RTSP/HLS/WebRTC)
+- **websocket**: Laravel Echo Server for real-time communication
+
+## Development Workflow
+
+1. Make changes to shared types in `packages/shared/src/`
+2. Build shared types: `cd packages/shared && npm run build`
+3. Restart frontend to pick up type changes
+4. Backend changes are hot-reloaded in development
+5. Frontend changes are hot-reloaded by Next.js
 
 ## License
 

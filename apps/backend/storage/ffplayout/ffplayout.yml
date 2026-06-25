@@ -1,0 +1,58 @@
+general:
+  stop_threshold: 11
+  mail_subject: "Playout Error"
+  mail_recipient: "admin@example.com"
+  mail_level: "ERROR"
+  mail_interval: 30
+  ingest_server: false
+  ffmpeg_filter: "scale=1920:1080"
+  ffmpeg_output_filter: ""
+  processing_mode: "folder"
+  processing_copy_mode: false
+  audio_track_index: -1
+  ignore_clip: false
+  skip_validation: false
+
+rpc_server:
+  enable: true
+  address: "0.0.0.0"
+  port: 8585
+  authorization: "tv-playout-secret"
+
+playlist:
+  path: "/config/playlists"
+  day_start: "06:00:00"
+  length: "24:00:00"
+  infinit: true
+
+storage:
+  path: "/media"
+  filler: "/media/filler"
+  extensions:
+    - mp4
+    - mkv
+    - webm
+    - mov
+    - avi
+    - flv
+    - mxf
+    - mpg
+    - mpeg
+
+text:
+  font: "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+  text_from_filename: false
+  style: "x=15:y=H-45:fontsize=24:fontcolor=#ffffff:boxcolor=#000000:box=1"
+  regex: "^(\\d{4}-\\d{2}-\\d{2}\\.)?(.*)$"
+
+task:
+  enable: true
+  path: "/config/tasks"
+
+out:
+  output_param: "-c:v libx264 -c:a aac -b:a 128k -ar 44100"
+  output_count: 1
+  mode: "stream"
+  output:
+    - name: "Stream1"
+      output_cmd: "ffmpeg -re -i pipe:0 -c:v libx264 -preset veryfast -tune zerolatency -c:a aac -b:a 128k -f flv rtmp://mediamtx:1935/live/{channel}"
